@@ -1,0 +1,24 @@
+{
+  "name": "加賀・金沢 フィッシングナビ",
+  "short_name": "金沢釣りナビ",
+  "description": "石川県の新堀川河口・金沢港専用の海況・タイドグラフ・魚種攻略・釣行ログアプリ",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b141d",
+  "theme_color": "#0e5a8a",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

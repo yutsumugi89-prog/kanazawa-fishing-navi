@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>加賀・金沢 フィッシングナビ｜新堀川河口・金沢港</title>
+  <meta name="description" content="石川県の新堀川河口・金沢港（大野・大浜エリア）専用の釣り情報アプリ。気象庁公式のタイドグラフ、天気・波・風予報、アメダス実測、釣れる魚ガイド、釣行ログ・持ち物チェックをスマホ・PCで快適に。" />
+  <meta name="theme-color" content="#0e5a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="金沢釣りナビ" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-title-group">
+        <div class="title-row">
+          <img src="./icon.svg" alt="" class="header-logo" width="32" height="32" />
+          <h1>加賀・金沢 フィッシングナビ</h1>
+          <span id="dataBadge" class="status-pill">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="dataBadgeText">読込中…</span>
+          </span>
+        </div>
+        <p class="subtitle">石川県・新堀川河口 &amp; 金沢港（大野・大浜）専用コンディション＆釣行ノート</p>
+      </div>
+
+      <div class="header-controls">
+        <div class="spot-switcher" role="tablist" aria-label="釣り場切替">
+          <button id="spotBtnShinbori" type="button" class="spot-btn" role="tab" aria-selected="true" onclick="setSpot('shinbori')">新堀川河口</button>
+          <button id="spotBtnKanazawa" type="button" class="spot-btn" role="tab" aria-selected="false" onclick="setSpot('kanazawa')">金沢港エリア</button>
+        </div>
+        <div class="header-actions">
+          <button id="refreshBtn" type="button" class="icon-btn" onclick="refreshLiveData(false)" title="気象庁の最新データに更新">↻ 更新</button>
+          <button id="themeBtn" type="button" class="icon-btn" onclick="toggleTheme()" aria-label="表示テーマ切替" title="ライト/ダーク切替">◐</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Safety & Rule Alert Banner -->
+    <div id="alertBanner" class="alert-stack" aria-live="polite"></div>
+
+    <!-- Main Tabs -->
+    <nav class="tab-strip" aria-label="メインメニュー">
+      <button type="button" data-tab="tide" onclick="setTab('tide')" class="nav-tab">海況・タイドグラフ</button>
+      <button type="button" data-tab="fish" onclick="setTab('fish')" class="nav-tab">釣れる魚・攻略</button>
+      <button type="button" data-tab="guide" onclick="setTab('guide')" class="nav-tab">釣り場・ルール</button>
+      <button type="button" data-tab="log" onclick="setTab('log')" class="nav-tab">釣行ログ・持ち物</button>
+    </nav>
+
+    <!-- TAB: TIDE & WEATHER -->
+    <main>
+      <section id="panel-tide" class="tab-panel">
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <article class="card tide-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2>タイドグラフ（金沢検潮所 T1）</h2>
+                <span id="tideTypeBadge" class="chip"></span>
+              </div>
+              <p id="tideMetaLine" class="meta-line num"></p>
+            </div>
+            <div class="date-controls">
+              <button type="button" id="prevDayBtn" class="mini-btn" onclick="shiftDate(-1)" aria-label="前日">◀</button>
+              <select id="dateSelect" class="select-input num" aria-label="日付選択" onchange="selectDate(this.value)"></select>
+              <button type="button" id="nextDayBtn" class="mini-btn" onclick="shiftDate(1)" aria-label="翌日">▶</button>
+            </div>
+          </div>
+
+          <div class="scrub-bar num">
+            <div class="scrub-values">
+              <span>時刻: <strong id="scrubTime">--:--</strong></span>
+              <span>予測潮位: <strong id="scrubLevel">-- cm</strong></span>
+              <span id="scrubState" class="chip">--</span>
+            </div>
+            <span class="scrub-hint">グラフ上をなぞって時刻確認</span>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="tideSvg" class="tide-svg" viewBox="0 0 720 264" role="img" aria-label="毎時潮位とマズメ時間のグラフ"></svg>
+          </div>
+
+          <div class="tide-details-grid">
+            <div class="sub-box">
+              <div class="sub-box-title">満潮 / 干潮（潮位表基準面 cm）</div>
+              <div id="highLowList" class="hl-grid num"></div>
+            </div>
+            <div class="sub-box">
+              <div class="sub-box-title">マズメ時間（日の出・日の入り前後45分）</div>
+              <div id="mazumeList" class="mazume-grid num"></div>
+              <p class="tiny-note">※日本海側は干満差が小さく（10〜30cm前後）、低気圧や風向による実測水位の変化が大きめです。</p>
+            </div>
+          </div>
+        </article>
+
+        <div class="split-grid">
+          <article class="card">
+            <div class="card-head tight">
+              <h2>加賀地方（新堀川・金沢港）天気・波・週間予報</h2>
+              <span id="forecastPublished" class="meta-line num"></span>
+            </div>
+            <div id="threeDayCards" class="three-day-grid"></div>
+            <div class="table-wrap">
+              <table class="weekly-table num">
+                <thead>
+                  <tr>
+                    <th>日付</th>
+                    <th>天気</th>
+                    <th class="right">降水</th>
+                    <th class="right">最低 / 最高</th>
+                    <th class="right">目安</th>
+                  </tr>
+                </thead>
+                <tbody id="weeklyTableBody"></tbody>
+              </table>
+            </div>
+            <p class="tiny-note">※釣行目安は降水・波浪・天気からの簡易判定です。出撃前は必ず海上保安庁・気象庁の最新警報をご確認ください。</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head tight">
+              <h2>このスポットの狙い目メモ</h2>
+            </div>
+            <div id="spotAdviceBox" class="advice-stack"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB: FISH & STRATEGY -->
+      <section id="panel-fish" class="tab-panel hidden">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="fishSectionTitle">釣れる魚・シーズンガイド</h2>
+              <p id="fishSectionHint" class="meta-line"></p>
+            </div>
+            <div id="seasonFilters" class="chip-strip"></div>
+          </div>
+          <div id="fishGrid" class="fish-grid"></div>
+        </article>
+      </section>
+
+      <!-- TAB: GUIDE & RULES -->
+      <section id="panel-guide" class="tab-panel hidden">
+        <div id="guideContent" class="guide-stack"></div>
+      </section>
+
+      <!-- TAB: LOG & CHECKLIST -->
+      <section id="panel-log" class="tab-panel hidden">
+        <div class="log-layout">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>My釣行ログ</h2>
+                <p class="meta-line">この端末のブラウザ内に自動保存されます（他の人には公開されません）</p>
+              </div>
+              <div id="logStats" class="stats-row num"></div>
+            </div>
+
+            <form id="logForm" class="log-form" onsubmit="addCatchLog(event)">
+              <div class="field">
+                <label for="logDate">日付</label>
+                <input id="logDate" type="date" required />
+              </div>
+              <div class="field">
+                <label for="logSpot">スポット</label>
+                <select id="logSpot">
+                  <option value="新堀川河口">新堀川河口</option>
+                  <option value="金沢港エリア">金沢港エリア</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="logFish">魚種</label>
+                <input id="logFish" type="text" required placeholder="例: フクラギ" />
+              </div>
+              <div class="field field-pair">
+                <div>
+                  <label for="logSize">サイズ</label>
+                  <input id="logSize" type="number" min="0" max="300" placeholder="cm" />
+                </div>
+                <div>
+                  <label for="logCount">匹数</label>
+                  <input id="logCount" type="number" min="1" max="999" value="1" />
+                </div>
+              </div>
+              <div class="field span-2">
+                <label for="logLure">ヒットルアー / エサ</label>
+                <input id="logLure" type="text" placeholder="例: メタルジグ 30g ブルピン" />
+              </div>
+              <div class="field span-2">
+                <label for="logNote">潮・風・状況メモ</label>
+                <input id="logNote" type="text" placeholder="例: 朝マズメ・表層でボイルあり" />
+              </div>
+              <div class="form-actions">
+                <button type="button" class="secondary-btn" onclick="exportLogs()">記録を保存(JSON)</button>
+                <button type="submit" class="primary-btn">＋ 釣果を記録</button>
+              </div>
+            </form>
+
+            <div id="logList" class="log-list"></div>
+          </article>
+
+          <article class="card checklist-card">
+            <div class="card-head tight">
+              <div>
+                <h2>持ち物チェック</h2>
+                <p id="checklistProgress" class="meta-line num"></p>
+              </div>
+              <button type="button" class="mini-btn" onclick="resetChecklist()">全解除</button>
+            </div>
+            <div id="checklistTabs" class="chip-strip"></div>
+            <div id="checklistItems" class="checklist-items"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="footerSource">データ出典: 気象庁（潮位表 金沢T1・天気予報・アメダス）</span>
+      <span>安全第一：ライフジャケット着用・立入禁止区域厳守</span>
+    </footer>
+  </div>
+
+  <!-- Fish Detail Modal -->
+  <div id="fishModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" onclick="closeFishModal()"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span id="modalBadge" class="chip"></span>
+          <h3 id="modalTitle"></h3>
+        </div>
+        <button type="button" class="mini-btn" onclick="closeFishModal()">閉じる</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
